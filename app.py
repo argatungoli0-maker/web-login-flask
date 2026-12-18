@@ -1,10 +1,31 @@
 import os, sqlite3, secrets, time
+import smtplib
+from email.message import EmailMessage
 from flask import Flask, render_template, request, redirect, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "kunci-lokal-untuk-latihan")
 DB = os.path.join(os.path.dirname(__file__), "users.db")
+
+def kirim_email(tujuan, link):
+    pengirim = os.environ.get("GMAIL_USER")
+    sandi = os.environ.get("GMAIL_APP_PASSWORD")
+    if not pengirim or not sandi:
+        print(f"Link reset: {link}")
+        return
+    pesan = EmailMessage()
+    pesan["Subject"] = "Reset Password"
+    pesan["From"] = pengirim
+    pesan["To"] = tujuan
+    pesan.set_content(f"Klik link ini untuk reset sandi (berlaku 15 menit):\n{link}")
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587) as s:
+            s.starttls()
+            s.login(pengirim, sandi)
+            s.send_message(pesan)
+    except Exception as e:
+        print("Gagal kirim email:", e)
 
 def query(sql, data=(), semua=False):
     con = sqlite3.connect(DB)
@@ -56,7 +77,8 @@ def forgot():
             token = secrets.token_urlsafe(16)
             query("INSERT INTO resets VALUES (?, ?, ?)",
                   (token, email, time.time() + 900))
-            print(f"Link reset: http://127.0.0.1:5000/reset/{token}")
+            base = os.environ.get("BASE_URL", "http://127.0.0.1:5000")
+            kirim_email(email, f"{base}/reset/{token}")
         return "Jika email terdaftar, link reset sudah dikirim."
     return render_template("forgot.html")
 
