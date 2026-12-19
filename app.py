@@ -9,8 +9,8 @@ app.secret_key = os.environ.get("SECRET_KEY", "kunci-lokal-untuk-latihan")
 DB = os.path.join(os.path.dirname(__file__), "users.db")
 
 def kirim_email(tujuan, link):
-    pengirim = os.environ.get("argatungoli9@gmail.com")
-    sandi = os.environ.get("digitaldunia257@gmail.com")
+    pengirim = os.environ.get("GMAIL_USER")
+    sandi = os.environ.get("GMAIL_APP_PASSWORD")
     if not pengirim or not sandi:
         print(f"Link reset: {link}")
         return
